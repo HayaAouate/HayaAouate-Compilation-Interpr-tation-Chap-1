@@ -83,6 +83,14 @@
     commentstyle=\color{comment},
 }
 
+% Inline code style used by \code{...}
+\lstdefinestyle{InlineCode}{
+    basicstyle=\ttfamily\small,
+    columns=fullflexible,
+    upquote=true,
+    keepspaces=true,
+}
+
 % indentation
 \lstdefinestyle{tab2}{tabsize=2} % 2 spaces
 \lstdefinestyle{tab4}{tabsize=4} % 4 spaces
@@ -115,4 +123,17 @@
     backgroundcolor=\color{background},
     rulecolor=\color{gray},
     frame=trBL,
+}
+
+% Legacy style expected by documents: a full code box with
+% syntax colouring and line numbers. Define `CodeBox` so
+% older documents referring to it keep working.
+\lstdefinestyle{CodeBox}{
+    style=box,
+    style=syntaxcol,
+    style=linesnb1,
+    style=leftmargin,
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    breakatwhitespace=true,
 }
