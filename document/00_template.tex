@@ -1,54 +1,189 @@
-\chapter{Titre du chapitre}
+\setcounter{tocdepth}{3} 
+\section{Environnement de Travail et Méthodologie}
 
-\section{À rendre}
+Pour la réalisation de ce devoir et des exercices suivants, nous avons mis en place un environnement de développement sous Linux afin de respecter les contraintes du cours (compilation en 32 bits, outils GNU).
 
-Consignes du devoir.
+\subsection{Installation des outils (WSL et VS Code)}
+Nous avons utilisé le sous-système Windows pour Linux (\textbf{WSL}) avec la distribution \textbf{Ubuntu}. L'éditeur de code utilisé est \textbf{Visual Studio Code}, connecté directement à l'environnement WSL.
 
-\begin{graybox}
-    \textbf{Réponse:}
+Afin de pouvoir compiler en mode 32 bits sur une architecture 64 bits (option \texttt{-m32} demandée dans les consignes), il a été nécessaire d'installer les bibliothèques de développement multilib via la commande suivante :
 
-    \subsection{Première sous-section}
+\begin{verbatim}
+sudo apt update && sudo apt install build-essential gcc-multilib
+\end{verbatim}
+	extit{Source suivie pour l'installation : \url{https://help.ubuntu.com/community/InstallingCompilers?}}
 
-    Texte de réponse. \code{Texte au format code.} Texte après le format code.
+Sans cette étape, la compilation des fichiers sources aurait échoué avec une erreur liée à l'absence des fichiers d'en-tête 32 bits (tels que \texttt{sys/cdefs.h}).
 
-    \sourcecodeinline{language=python,caption=script.py}{script.py}
-    \sourcecode{language=c,caption=source.c}{script.c}{scriptcinline}
 
-    \subsection{Deuxième sous-section}
+\section{Exercice 1.8 (À Rendre)}
 
-    Texte de réponse. Référence code \vpageref{scriptc}.
+\subsection{Question}
+L'objectif est de compiler le programme \texttt{pgcd} de deux manières (dynamique et statique), de comparer la taille des exécu  générés et d'analyser leurs dépendances système à l'aide de la commande \texttt{ldd}.
 
-    Sources des images: \citeurl{dranville_english_2019,
-    softwarelibrivox_mozilla_foundation_and_contributorsscreenshotvulphere_english_2020}
+\subsection{Développement}
+Pour mener à bien cet exercice, nous avons adopté le processus systématique suivant :
 
-    \newpage % évite la séparation légende - image
-    \image{Légende de l'image}{0.3}{Firefox_Developer_Edition_75_0b9_LibriVox.png}{fig:myimage}
+\begin{enumerate}
+    \item \textbf{Création des sources :} Rédaction des fichiers \texttt{main.c} et \texttt{pgcd.c} avec les métadonnées et commentaires requis.
+    
 
-    \subsubsection{Sous-section}
+    \begin{figure}[htbp]
+        \centering
+        \includegraphics[width=0.85\textwidth]{images/codeSourcePgcd.png} 
+        \caption{Extrait du code source de pgcd.c commenté}
+        \label{fig:code_pgcd}
+    \end{figure}
 
-    Texte de réponse.
+    \item \textbf{Compilation :} Génération des exécutables avec les drapeaux pour l'architecture cible :
+    \begin{itemize}
+        \item Dynamique : \texttt{gcc -march=i386 -m32 main.c pgcd.c -o dyn.out}
+        \item Statique : \texttt{gcc -march=i386 -m32 -static main.c pgcd.c -o stat.out}
+    \end{itemize}
 
-    \subsection{Conlusion}
+    \item \textbf{Analyse :} Utilisation de la commande \texttt{ldd} pour inspecter les dépendances.
+\end{enumerate}
 
-    La conclusion.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/exercice1.8.png} 
+    \caption{Exécution de la commande ldd et comparaison}
+    \label{fig:ex18_ldd}
+\end{figure}
 
-\end{graybox}
+\subsection{Conclusion}
+Cet exercice met en évidence la différence fondamentale de structure entre un exécutable dynamique et un exécutable statique. 
 
-\newpage
+La commande \texttt{ldd} montre que \texttt{dyn.out} dépend de bibliothèques externes chargées par l'OS lors de l'exécution, tandis que \texttt{stat.out} est autonome, intégrant toutes les bibliothèques nécessaires au moment de la compilation. Cette distinction a des implications importantes en termes de portabilité, de taille d'exécutable et de gestion des dépendances.
 
-\section{Codes sources}
 
-\sourcecode{language=python,caption=script.py}{script.py}{scripty}
-\sourcecode{language=c,caption=source.c}{script.c}{scriptc}
+\section{Exercice 1.9 (À Rendre)}
 
-\subsection{Captures d'écrans}
+\subsection{Question}
 
-\screenshot{Légende de la capture}{}{Firefox_Developer_Edition_75_0b9_LibriVox.png}{fig:screenshot}
-\screenshot{Légende de la capture}{0.2}{Firefox_Developer_Edition_75_0b9_LibriVox.png}{fig:screenshotreduced}
+Recompilez les programmes avec l’option -verbose de GCC
+de manière à voir toutes les étapes de la production de l’exécutable
 
-% Source de l'image : https://commons.wikimedia.org/wiki/File:Screenshot_Wikipedia_Mobile_Smartphone.png
-\screenshotsm{Légende de la capture}{}{Screenshot_Wikipedia_Mobile_Smartphone.png}{}{fig:mysinglescreenshot}
-\screenshotsm{Légende de la capture}{0.2}
-    {Screenshot_Wikipedia_Mobile_Smartphone.png}%
-    {Screenshot_Wikipedia_Mobile_Smartphone.png}%
-{fig:mydoublescreenshots}
+\subsection{Développement}
+
+\begin{tcolorbox}[title=Analyse de la sortie \texttt{gcc -v}, colback=gray!5, colframe=black!50]
+La sortie verbose montre que le simple appel \texttt{gcc} se décompose en un pipeline :
+
+\begin{verbatim}
+Préprocesseur → Compilateur (cc1) → Assembleur (as) → Éditeur de liens (ld/collect2)
+\end{verbatim}
+
+Étapes détaillées :
+
+\begin{verbatim}
+.../cc1 ... -march=i386 -m32 ... pgcd.c
+→ Le compilateur réel (cc1) :
+  - Analyse lexicale
+  - Analyse syntaxique
+  - Génération de code assembleur
+\end{verbatim}
+
+\begin{verbatim}
+.../as -v -32 ...
+→ L’assembleur (as) :
+  - Prend le code assembleur
+  - Produit un fichier objet (.o)
+  - L’option -32 confirme la génération pour l’architecture 32 bits
+\end{verbatim}
+
+\begin{verbatim}
+.../collect2 ...
+→ L’éditeur de liens (collect2) :
+  - Supervise l’appel à ld
+  - Fusionne les fichiers objets (.o)
+  - Ajoute les bibliothèques nécessaires
+  - Produit l’exécutable final
+\end{verbatim}
+
+\begin{verbatim}
+COLLECT_GCC_OPTIONS='-v' '-march=i386' '-m32'
+→ Validation des options :
+  GCC confirme l’utilisation de -march=i386 et -m32
+\end{verbatim}
+
+\begin{verbatim}
+... /usr/lib/gcc/x86_64-linux-gnu/14/include-fixed/i386-linux-gnu
+→ Chemins de recherche 32 bits :
+  - GCC ajuste automatiquement les répertoires utilisés
+  - Assure l’usage correct des en-têtes et conventions i386
+\end{verbatim}
+\end{tcolorbox}
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/capture9.png} 
+    \caption{Exécution en ligne de commande avec option -verbose}
+    \label{fig:ex19_verbose}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/capture9.2.png} 
+    \caption{Exécution en ligne de commande avec option -verbose (suite)}
+    \label{fig:ex19_verbose2}
+\end{figure}
+
+
+
+\subsection{Conclusion}
+Ce que cette exercice m'a appris, c'est la complexité et la richesse du processus de compilation en C. L'option -verbose de GCC révèle les multiples étapes impliquées, depuis la préprocessing jusqu'à l'édition des liens, en passant par la compilation et l'assemblage. J'ai compris comment chaque composant du compilateur joue un rôle crucial dans la transformation du code source en un exécutable fonctionnel, et comment les options spécifiques influencent ce processus. Cette connaissance approfondie me permettra d'optimiser mes compilations et de mieux diagnostiquer les problèmes liés à la construction de programmes C.
+
+
+\section{Exercice 1.10 (À Rendre)}
+
+\subsection{Question}
+� Faites passer le préprocesseur C sur chacun des fichiers C, placer
+la sortie dans des fichiers nommés x et y.
+✎ Combien les fichiers x et y comptent-ils de lignes ?
+✔ Essayez de préciser ce que contiennent x et y (ce qui expliquerait
+les tailles différentes)
+
+\subsection{Développement}
+1. Fichier X = 1937 lignes
+2. Fichier Y = 22 lignes
+
+En ligne de commande, les commandes utilisées sont les suivantes : 
+" wc -l y"
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/exercice10.png} 
+    \caption{Exécution en ligne de commande }
+    \label{fig:ex10}
+\end{figure}
+
+
+
+\subsection{Conclusion}
+Dans le fichier X il y a le code complet de la librairie standard <stdio.h> que le
+préprocesseur a inséré. C’est pourquoi il est plus long que le fichier y ou
+aucune bibliothèque n’a été inséré avec un include 
+
+\subsection{Conclusion du chapitre 1}
+Ce premier chapitre a posé les fondations techniques essentielles pour comprendre comment un ordinateur exécute du code.
+J'ai pu apprendre que derriere un simple gcc cache en réalité 4 étapes distinctes : le processeur, le compilateur, l'assembleur et l'éditeur de liens.
+L'exercice 1.8 m'a montré la différence cruciale entre un programme qui emporte ses outils avec lui (statique : gros fichier, autonome) et un programme qui emprunte ceux du système (dynamique : petit fichier, dépendant).
+Je sais maintenant comment analyser les dépendances d'un exécutable avec ldd et comment utiliser l'option -v de gcc pour comprendre le processus de compilation en détail.
+Et enfin Le rôle du Préprocesseur :
+L'exercice 1.10 m'a fait réaliser la quantité de code cachée derrière une simple ligne comme include <stdio.h>. 
+J'ai aussi pu manipuler un environnement Linux via WSL.
+J'ai pu manipuler des drapeaux de compilation complexes (-m32, -march=i386, -static) pour forcer un comportement spécifique (architecture 32 bits sur une machine 64 bits).
+Pour conclure le plus compliqué dans ce chapitre a été de configurer un environnement de développement adéquat.
+C'etait la première fois que je codais en C sous Linux. Et je trouve que Linux est incroyable pour cette possibilité de pouvoir codé en C en ligne de commande avec des outils puissants et flexibles.
+
+\subsection{Références}
+\begin{itemize}
+    \item \url{https://help.ubuntu.com/community/InstallingCompilers?}  
+    \item \url{https://gcc.gnu.org/onlinedocs/gcc/Overall-Options.html}
+    \item \url{https://gcc.gnu.org/onlinedocs/gcc/Preprocessor-Options.html}
+    \item \url{https://gemini.google.com/app?hl=fr-CA} 
+
+\end{itemize}
+
+Jai aussi été aidé par mes camarades de classe via le groupe Discord de la classe.
